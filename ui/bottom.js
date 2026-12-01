@@ -56,7 +56,7 @@ function showEmpty(kind, msg) {
 }
 
 // ---------- routing ----------
-const ROUTES = ["library", "cannibalized", "topic-check", "settings"];
+const ROUTES = ["library", "cannibalized", "topic-check", "content-check", "settings"];
 function route() {
   let r = location.hash.replace("#", "");
   if (r.startsWith("settings-")) { const why = r.slice(9); r = "settings"; history.replaceState(null, "", "#settings"); googleNotice(why); }
@@ -71,6 +71,7 @@ function route() {
   if (r === "library") renderLibrary();
   if (r === "cannibalized") renderCn();
   if (r === "topic-check") ensureTopicCheck();
+  if (r === "content-check") ensureContentCheck();
 }
 window.addEventListener("hashchange", route);
 function googleNotice(why) {
@@ -449,6 +450,7 @@ $("demo-btn").onclick = () => {
   applyDemo(); route();
   if (tcLast) renderCheck(tcLast);
   renderHistory();
+  if (CC.last) ccRender(CC.last);
   const cb = document.getElementById("tc-claude"); if (cb && DEMO) cb.innerHTML = "";
 };
 (async () => {

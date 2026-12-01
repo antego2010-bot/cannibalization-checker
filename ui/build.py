@@ -28,11 +28,22 @@ body = rep(body, '<div class="sub">moz.com URL Library · Search Console (last 3
 body = rep(body, '<span id="status-text"><span class="dot busy"></span>Loading the library…</span>', '<span id="status-text"><span class="dot busy"></span>Loading…</span>')
 body = rep(body, '<button class="btn-ghost" id="refresh-btn" type="button">Refresh from Google Sheet</button>',
            '<a class="btn-ghost" id="g-head" href="/api/google/login" hidden>Sign in with Google</a>\n      <button class="btn-ghost" id="xlsx-btn" type="button" hidden>Download .xlsx</button>\n      <button class="btn-ghost" id="rebuild-btn" type="button" hidden>Rebuild library</button>')
-body = rep(body, '<a href="#topic-check" data-tab="topic-check">Topic check</a>', '<a href="#topic-check" data-tab="topic-check">Topic check</a>\n    <a href="#settings" data-tab="settings">Settings</a>')
+body = rep(body, '<a href="#content-check" data-tab="content-check">Content check</a>', '<a href="#content-check" data-tab="content-check">Content check</a>\n    <a href="#settings" data-tab="settings">Settings</a>')
 body = re.sub(r'<div id="loading" class="panel skeleton">.*?</span>\n  </div>\n', '<div id="loading" class="panel skeleton">\n    <div class="spinner" aria-hidden="true"></div>\n    <strong>Opening…</strong>\n  </div>\n', body, count=1, flags=re.S)
 body = rep(body, 'Keywords where more than one moz.com URL ranks (Search Console query → page data, Moz fallback).', 'Keywords where more than one of your URLs ranks.')
 body = rep(body, '<h2 style="font-size:17px">Does moz.com already cover this?</h2>', '<h2 style="font-size:17px">Does <span data-site>your site</span> already cover this?</h2>')
-body = rep(body, '<span class="small muted">Shared with everyone who opens this tool</span>', '<span class="small muted">Saved in this browser</span>')
+body = rep(body, '<span class="small muted">Shared with everyone who opens this tool</span>', '<span class="small muted">Saved in this browser</span>', count=2)
+
+# content check: any site; live URLs and Google Docs are read by this app's server
+body = rep(body, '<label for="cc-url">moz.com URL</label>', '<label for="cc-url">Page URL</label>')
+body = rep(body, 'placeholder="https://moz.com/blog/…"', 'placeholder="https://yoursite.com/blog/…"')
+body = rep(body, "Uses every Search Console query this URL ranks for and finds other moz.com pages ranking for the same ones. The page sandbox can't download moz.com, so to check the page's actual text too, paste it or upload it.",
+           "Reads the live page. For a URL on <span data-site>your site</span>, it also adds every query that URL ranks for and the other pages ranking for the same ones.")
+body = rep(body, "Read through your Google Drive connector. Works for Google Docs and Word, PDF or text files in Drive that your account can open.",
+           "The Doc must be shared as &ldquo;Anyone with the link&rdquo; (Viewer). For Word or PDF files in Drive, download them and use Upload.")
+body = rep(body, "Finds every keyword moz.com already ranks for inside the content", "Finds every keyword <span data-site>your site</span> already ranks for inside the content")
+body = rep(body, "Add a moz.com URL, paste text, link a Google Doc or upload a file", "Add a URL, paste text, link a Google Doc or upload a file")
+body = rep(body, '<h3 id="cc-kwtitle">Keywords moz.com already ranks for in this content</h3>', '<h3 id="cc-kwtitle">Keywords your site already ranks for in this content</h3>')
 body = rep(body, "</main>", (HERE / "settings.html").read_text() + "</main>")
 body = body.rstrip() + '\n<footer class="foot small muted">Keys and libraries stay in your browser. <a href="privacy.html">Privacy</a> · Built with the Moz API and Claude.</footer>\n'
 
@@ -41,6 +52,8 @@ top = (HERE / "top.js").read_text()
 bottom = (HERE / "bottom.js").read_text()
 mid = script.split("// ---------- model ----------", 1)[1].split("// ---------- boot ----------", 1)[0]
 mid = "// ---------- model ----------" + mid
+# The artifact's content check reads Google Docs through claude.ai connectors; the app uses ui/content.js instead.
+mid = mid.split("// ---------- CONTENT CHECK ----------", 1)[0]
 
 # applyData: status + per-dataset defaults
 mid = rep(mid, '''  const age = (Date.now() - new Date(loadedAt)) / 864e5;
@@ -147,7 +160,8 @@ for bad in ["moz.com", "DB.", "MCP", "SHEET", "Whiteboard"]:
         lines = [l[:120] for l in mid.splitlines() if bad in l]
         sys.exit(f"leftover {bad!r}: {lines}")
 
-app = "(() => {\n" + top + "\n" + mid + "\n" + bottom + "})();\n"
+content = (HERE / "content.js").read_text()
+app = "(() => {\n" + top + "\n" + mid + "\n" + content + "\n" + bottom + "})();\n"
 html = head + "<body>" + body + '<script src="app.js"></script>\n</body>\n</html>\n'
 OUT.mkdir(exist_ok=True)
 (OUT / "app.js").write_text(app)
