@@ -189,6 +189,20 @@ tr.detail td { background: var(--bg); }
 .spinner { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+.seg-wrap { display: flex; flex-wrap: wrap; }
+.seg-wrap button { flex: 1 1 auto; padding: 7px 10px; }
+.drop { display: grid; gap: 4px; place-items: center; text-align: center; border: 2px dashed var(--line); border-radius: 10px; padding: 22px 12px; cursor: pointer; background: var(--bg); }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.read { padding: 10px 12px; display: grid; gap: 6px; font-size: 13px; }
+.read ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 2px; }
+.read li.l3 { padding-left: 14px; } .read li.l4 { padding-left: 28px; }
+.read li .lv { font-size: 11px; color: var(--muted); margin-right: 6px; font-weight: 600; }
+.kwlist { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.kwlist span b { font-weight: 600; }
+.match.dim { opacity: .75; }
+@media (max-width: 520px) { .match { grid-template-columns: 1fr; } .match > div:last-child { text-align: left !important; } .match .bar { margin-left: 0 !important; } }
 [hidden] { display: none !important; }
 .toast { position: fixed; bottom: 16px; right: 16px; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px; z-index: 50; }
 @media (max-width: 520px) {
@@ -243,6 +257,7 @@ a.btn-ghost { text-decoration: none; display: inline-block; }
     <a href="#library" data-tab="library">Library<span class="count" id="count-library"></span></a>
     <a href="#cannibalized" data-tab="cannibalized">Cannibalized<span class="count" id="count-cannibalized"></span></a>
     <a href="#topic-check" data-tab="topic-check">Topic check</a>
+    <a href="#content-check" data-tab="content-check">Content check</a>
     <a href="#settings" data-tab="settings">Settings</a>
   </nav>
 </header>
@@ -341,6 +356,7 @@ a.btn-ghost { text-decoration: none; display: inline-block; }
             <button class="btn claude" type="button" id="tc-ask" disabled>Ask Claude for a verdict</button>
           </div>
           <p class="small muted" style="margin:0">Matching runs instantly against every URL and ranking keyword in the library. Claude then weighs the closest pages and recommends write, refresh, merge or differentiate.</p>
+          <p class="small" style="margin:0">Have a draft or a live page? <a href="#content-check">Check its content</a> instead.</p>
         </form>
         <div class="sub-h"><h3>Recent checks</h3><span class="small muted">Saved in this browser</span></div>
         <div id="tc-history"><div class="empty small">No saved checks yet.</div></div>
@@ -351,6 +367,46 @@ a.btn-ghost { text-decoration: none; display: inline-block; }
         <div id="tc-pages"></div>
         <div class="sub-h"><h3>Ranking keywords that match</h3><span class="small muted" id="tc-kwcount"></span></div>
         <div id="tc-kws"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT CHECK -->
+  <section id="view-content-check" hidden>
+    <div class="check-grid">
+      <div class="panel">
+        <form class="check-form" id="cc-form">
+          <h2 style="font-size:17px">Check a page or draft for cannibalization</h2>
+          <div class="seg seg-wrap" role="group" aria-label="Content source" id="cc-src">
+            <button type="button" data-src="url" aria-pressed="true">Live URL</button>
+            <button type="button" data-src="text" aria-pressed="false">Paste text</button>
+            <button type="button" data-src="doc" aria-pressed="false">Google Doc</button>
+            <button type="button" data-src="file" aria-pressed="false">Upload</button>
+          </div>
+          <div data-pane="url" class="field"><label for="cc-url">Page URL</label><input type="text" id="cc-url" placeholder="https://yoursite.com/blog/…" autocomplete="off">
+            <span class="small muted">Reads the live page. For a URL on <span data-site>your site</span>, it also adds every query that URL ranks for and the other pages ranking for the same ones.</span></div>
+          <div data-pane="text" class="field" hidden><label for="cc-text">Draft or page text</label><textarea id="cc-text" rows="10" placeholder="Paste the full draft. Markdown headings (# / ##) are picked up; plain pasted headings are detected too."></textarea></div>
+          <div data-pane="doc" class="field" hidden><label for="cc-doc">Google Doc or Drive file link</label><input type="text" id="cc-doc" placeholder="https://docs.google.com/document/d/…" autocomplete="off">
+            <span class="small muted">The Doc must be shared as &ldquo;Anyone with the link&rdquo; (Viewer). For Word or PDF files in Drive, download them and use Upload.</span></div>
+          <div data-pane="file" hidden><label class="drop" id="cc-drop" for="cc-file"><input type="file" id="cc-file" accept=".docx,.pdf,.txt,.md,.markdown,.html,.htm"><strong>Choose or drop a file</strong><span class="small muted" id="cc-file-name">.docx, .pdf, .txt, .md or .html</span></label></div>
+          <div class="field" id="cc-self-wrap" hidden><label for="cc-self">Updating an existing page? Its URL (optional)</label><input type="text" id="cc-self" placeholder="Leave blank for a new piece" autocomplete="off"></div>
+          <div class="filter-row">
+            <button class="btn primary" type="submit" id="cc-run">Check content</button>
+            <button class="btn claude" type="button" id="cc-ask" disabled>Ask Claude for a verdict</button>
+          </div>
+          <p class="small muted" id="cc-msg" style="margin:0" aria-live="polite">Finds every keyword <span data-site>your site</span> already ranks for inside the content, weights title and heading matches most, and lists the pages it would compete with.</p>
+        </form>
+        <div class="sub-h"><h3>What was read</h3><span class="small muted" id="cc-readmeta"></span></div>
+        <div id="cc-read"><div class="empty small">Nothing checked yet.</div></div>
+        <div class="sub-h"><h3>Recent content checks</h3><span class="small muted">Saved in this browser</span></div>
+        <div id="cc-history"><div class="empty small">No saved checks yet.</div></div>
+      </div>
+      <div class="panel">
+        <div style="padding:12px" id="cc-verdicts"><div class="empty">Add a URL, paste text, link a Google Doc or upload a file, then press Check content.</div></div>
+        <div class="sub-h"><h3>Pages it would compete with</h3><span class="small muted" id="cc-pcount"></span></div>
+        <div id="cc-pages"></div>
+        <div class="sub-h"><h3 id="cc-kwtitle">Keywords your site already ranks for in this content</h3><span class="small muted" id="cc-kcount"></span></div>
+        <div id="cc-kws"></div>
       </div>
     </div>
   </section>
