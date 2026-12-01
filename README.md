@@ -7,6 +7,7 @@ Finds pages on a website that compete for the same keywords, groups pages that c
 - **Library**: every URL with its section, topic cluster, target keyword, volume, ranking status, clicks, impressions, sessions and overlap type. Filter by any column, copy rows, download the whole library as .xlsx.
 - **Cannibalized**: by keyword (every keyword where 2+ of your pages rank, with severity, a rule-based fix per URL and an optional Claude review) or by topic (pages covering the same topic).
 - **Topic check**: type a topic or working title; see the closest existing pages and ranking keywords, a write / refresh / differentiate verdict, and Claude's verdict.
+- **Content check**: paste a live URL, draft text, a link-shared Google Doc, or upload a .docx / .pdf / .txt / .md / .html file. It reads the content, finds every keyword your site already ranks for inside it (title and heading matches weigh most), lists the pages it would compete with by risk, and asks Claude which overlaps are real cannibalization. Live URLs and Google Docs are fetched by `/api/content`; pasted text and uploads are read in the browser. For a URL on your own site it also adds every query that URL ranks for.
 - **Settings**: keys, Search Console + GA4 upload (or a whole library), domain and paths, library size and cost estimate, build / rebuild.
 
 **Data sources**
